@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SL Course Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#FFFFFF;--ink:#16181D;--muted:#5D6472;--line:#D9DEE7;--soft:#F4F6FA;--card:#FFFFFF;--accent:#0079A8;--accent-soft:#E2F1FA;
+  --p0:#EEF0F4;--p0l:#D3D8E1;--pA:#FBE3A6;--pB:#BFE3B6;--pC:#2F8A52;--ok:#1E7A46;--warn:#9A5B00;--bad:#B3261E;
+  --t1:#1E6B3E;--t2:#00618A;--t3:#5B3A99;--t4:#8A6100;--t5:#A33A1F;--t1s:#E4F3EA;--t2s:#E2F1FA;--t3s:#F1EAFB;--t4s:#FDF2D6;--t5s:#FBE7E1;
+  --outline:#1B2333;--display:"Unbounded","Golos Text",system-ui,sans-serif;--body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#11141B;--ink:#E8EBF2;--muted:#9AA3B8;--line:#2B3243;--soft:#181D27;--card:#151A23;--accent:#4FB6E0;--accent-soft:#10293A;
+  --p0:#1E232E;--p0l:#2E3544;--pA:#7A6220;--pB:#2F6B45;--pC:#5BCB86;--ok:#6FD39C;--warn:#E8B45A;--bad:#F2A08A;
+  --t1:#7FD8A5;--t2:#7CC8EC;--t3:#C3A6F2;--t4:#E8C46A;--t5:#F2A08A;--t1s:#16291F;--t2s:#10273A;--t3s:#221B33;--t4s:#2E2612;--t5s:#331C16;--outline:#C9D1E0;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--body)}
+body.modal{overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header{padding:26px 0 6px}
+.eyebrow{font:500 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:700 clamp(24px,4.4vw,36px)/1.1 var(--display);margin:8px 0 4px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:640px}
+.meta{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+.fld input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 11px;font-size:15px;color:var(--ink);min-width:0}
+.status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);min-height:20px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--p0l);flex:none}
+.status.ok .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn)}
+/* overview */
+.overview{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:14px 0 18px;background:var(--soft)}
+.ring{position:relative;width:118px;height:118px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--accent);transition:stroke-dashoffset .5s}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:700 26px var(--display)}.ring span{font-size:11px;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:12px}
+.stat b{display:block;font:600 18px var(--display)}.stat span{font-size:12px;color:var(--muted)}
+.pace{font-size:13px;padding:6px 10px;border-radius:999px;display:inline-block;margin-bottom:10px;background:var(--card);border:1px solid var(--line)}
+.pace.ahead{color:var(--ok)}.pace.behind{color:var(--bad)}
+.tbars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.overview>div{min-width:0}
+.tbar{min-width:0;border:0;background:var(--card);border-radius:12px;padding:8px 10px;text-align:left;border:1px solid var(--line)}
+.tbar small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar b{font:600 14px var(--display)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;border-radius:9px;transition:width .4s}
+.k1{color:var(--t1)}.k2{color:var(--t2)}.k3{color:var(--t3)}.k4{color:var(--t4)}.k5{color:var(--t5)}
+.b1 i{background:var(--t1)}.b2 i{background:var(--t2)}.b3 i{background:var(--t3)}.b4 i{background:var(--t4)}.b5 i{background:var(--t5)}
+.mapbtn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:11px 16px;background:var(--accent);color:#fff;font:600 13px var(--display);letter-spacing:.02em}
+.mapbtn svg{width:18px;height:18px}
+/* toolbar */
+.toolbar{position:sticky;top:0;z-index:5;background:var(--paper);display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.seg button{border:0;background:none;padding:7px 11px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.search{flex:1;min-width:150px;border:1px solid var(--line);border-radius:11px;padding:7px 11px;background:var(--card)}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:11px;padding:7px 11px;font-size:13px}
+/* topics */
+.topic{margin:22px 0 8px}
+.thead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px}
+.thead h2{font:600 16px/1.2 var(--display);margin:0;flex:1}
+.thead .num{font:700 13px var(--display);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card)}
+.thead .tp{font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.thead .tp b{font:600 15px var(--display);color:var(--ink);display:block}
+.T1 .thead{background:var(--t1s)}.T2 .thead{background:var(--t2s)}.T3 .thead{background:var(--t3s)}.T4 .thead{background:var(--t4s)}.T5 .thead{background:var(--t5s)}
+.sub{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card);transition:border-color .2s}
+.sub.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.sub.flash{animation:fl 1.6s}
+@keyframes fl{0%,40%{box-shadow:0 0 0 4px var(--accent-soft)}100%{box-shadow:none}}
+.srow{display:grid;grid-template-columns:auto auto 1fr auto auto auto;gap:10px;align-items:center;padding:10px 12px}
+.cb{appearance:none;-webkit-appearance:none;width:22px;height:22px;border:2px solid var(--p0l);border-radius:7px;margin:0;display:grid;place-items:center;cursor:pointer;background:var(--card);flex:none}
+.cb:checked{background:var(--ok);border-color:var(--ok)}
+.cb:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.cb:indeterminate{border-color:var(--ok)}
+.cb:indeterminate::after{content:"";width:10px;height:2.5px;background:var(--ok);border-radius:2px}
+.sid{font:600 12px var(--display);padding:4px 8px;border-radius:8px;min-width:44px;text-align:center}
+.T1 .sid{background:var(--t1s);color:var(--t1)}.T2 .sid{background:var(--t2s);color:var(--t2)}.T3 .sid{background:var(--t3s);color:var(--t3)}.T4 .sid{background:var(--t4s);color:var(--t4)}.T5 .sid{background:var(--t5s);color:var(--t5)}
+.sname{border:0;background:none;text-align:left;padding:0;font-weight:500;min-width:0}
+.sname small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.mini{width:72px}
+.mini .bar{margin-top:0}.mini span{display:block;font-size:11.5px;color:var(--muted);text-align:right;margin-bottom:3px}
+.mini .bar i{background:var(--ok)}
+.plan{border:1px solid var(--line);border-radius:9px;padding:5px 7px;font-size:12.5px;background:var(--card);color:var(--ink);width:136px}
+.plan.overdue{border-color:var(--bad);color:var(--bad)}
+.chev{border:0;background:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.chev svg{width:18px;height:18px;transition:transform .2s}
+.sub.open .chev svg{transform:rotate(180deg)}
+.body{padding:0 14px 14px 46px}
+.items{list-style:none;margin:0;padding:0}
+.items li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--line)}
+.items li:first-child{border-top:0}
+.items label{cursor:pointer;flex:1}
+.items li.on label{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.items .cb{width:19px;height:19px;border-radius:6px;margin-top:1px}
+.items .cb:checked::after{width:5px;height:9px}
+.note{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft);resize:vertical;min-height:42px;font-size:13.5px}
+.donedate{font-size:12px;color:var(--ok);margin-top:6px}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.endcta{margin:34px 0 20px;padding:24px;border-radius:18px;border:1px dashed var(--line);text-align:center}
+.endcta h3{font:600 18px var(--display);margin:0 0 6px}
+.endcta p{margin:0 0 14px;color:var(--muted)}
+.danger{border:1px solid var(--line);background:none;color:var(--bad);border-radius:11px;padding:7px 12px;font-size:13px}
+footer{color:var(--muted);font-size:12px;padding:6px 0 40px;text-align:center}
+/* map modal */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(10,14,22,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}
+.dialog{background:var(--paper);border-radius:20px;max-width:1120px;width:100%;padding:18px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dhead{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.dhead>div{flex:1}.dhead h2{font:700 22px/1.15 var(--display);margin:0}
+.dhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.x{border:1px solid var(--line);background:var(--card);border-radius:10px;width:36px;height:36px;font-size:18px}
+.mapgrid{display:grid;grid-template-columns:1fr 250px;gap:18px;align-items:start}
+.mapwrap{position:relative}
+#map{width:100%;height:auto;display:block}
+#map .z{stroke:var(--paper);stroke-width:1.6;cursor:pointer;transition:fill .4s}
+#map .z:hover,#map .z:focus{stroke:var(--ink);stroke-width:2.4;outline:none}
+#map .tb{stroke:var(--outline);stroke-width:3.2;stroke-linecap:round;pointer-events:none}
+#map .outline{fill:none;stroke:var(--outline);stroke-width:3.4;pointer-events:none}
+#map .hb{fill:var(--p0)}#map .hl{fill:var(--p0l)}
+#map .lab{pointer-events:none;text-anchor:middle}
+#map .zn{font:700 15px var(--display);fill:var(--ink)}
+#map .zp{font:600 12px var(--body);fill:var(--ink);opacity:.8}
+#map .lab.dark .zn,#map .lab.dark .zp{fill:#fff;opacity:1}
+#map .site{fill:var(--ink);opacity:.55}
+#map .lab.dark + .site{fill:#fff}
+.tip{position:absolute;z-index:3;background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 10px;font-size:12.5px;max-width:270px;pointer-events:none;line-height:1.35}
+.tip b{display:block;font-weight:600}
+.tip span{display:block;opacity:.8}
+.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 0}
+.grad{width:180px;height:10px;border-radius:9px}
+.sw{width:16px;height:12px;border-radius:3px;display:inline-block;vertical-align:-2px}
+.side h3{font:600 13px var(--display);margin:4px 0 10px;letter-spacing:.02em}
+.srow2{margin-bottom:12px;font-size:13px}
+.srow2 div{display:flex;justify-content:space-between;gap:8px}
+.srow2 b{font-weight:600}
+.modebar{margin:10px 0 12px;display:inline-flex}
+.tkey{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:6px}
+@media (max-width:820px){.mapgrid{grid-template-columns:1fr}.tbars{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.meta{grid-template-columns:1fr 1fr}.meta .fld:first-child{grid-column:1/-1}.overview{grid-template-columns:1fr;justify-items:start}
+  .srow{grid-template-columns:auto auto 1fr auto;grid-template-areas:"cb id name chev" ". mini plan plan";row-gap:8px}
+  .srow>.cb{grid-area:cb}.srow>.sid{grid-area:id}.srow>.sname{grid-area:name}.srow>.mini{grid-area:mini;width:auto}.srow>.plan{grid-area:plan;justify-self:end}.srow>.chev{grid-area:chev}
+  .toolbar{position:static}.seg{flex-wrap:wrap}.body{padding-left:14px}.tbars{grid-template-columns:repeat(2,1fr)}.overlay{padding:6px}.dialog{padding:14px 12px}}
+@media print{.toolbar,.endcta,.mapbtn,.danger,footer{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">IB DP Mathematics: applications and interpretation · SL</p>
+  <h1>Course Tracker</h1>
+  <p class="lede">Tick each learning point as you cover it. Plan a date for every subtopic. Progress saves automatically. At the end, open the Voronoi diagram to see how much of each topic you've covered.</p>
+  <div class="meta">
+    <label class="fld">Student / class<input id="mName" type="text" maxlength="60" placeholder="e.g. Aruzhan · AI SL Y1" autocomplete="off"></label>
+    <label class="fld">Course start<input id="mStart" type="date"></label>
+    <label class="fld">Finish syllabus by<input id="mFinish" type="date"></label>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Saved on this device</span></div>
+</header>
+
+<section class="overview" aria-label="Overall progress">
+  <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52" fill="none" stroke-width="12"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/></svg>
+    <div class="num"><b id="ovPct">0%</b><span>of syllabus</span></div></div>
+  <div>
+    <div class="stats">
+      <div class="stat"><b id="stPts">0 / 0</b><span>learning points ticked</span></div>
+      <div class="stat"><b id="stSubs">0 / 39</b><span>subtopics complete</span></div>
+      <div class="stat"><b id="stHrs">0 / 120 h</b><span>teaching hours covered*</span></div>
+      <div class="stat" id="stDaysWrap" hidden><b id="stDays">—</b><span id="stDaysLbl">days left</span></div>
+    </div>
+    <div class="pace" id="pace" hidden></div>
+    <div class="tbars" id="tbars"></div>
+  </div>
+</section>
+
+<div class="toolbar" role="toolbar" aria-label="Filter subtopics">
+  <div class="seg" id="filters">
+    <button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="todo" aria-pressed="false">Not started</button><button type="button" data-f="prog" aria-pressed="false">In progress</button><button type="button" data-f="done" aria-pressed="false">Done</button><button type="button" data-f="late" aria-pressed="false">Overdue</button>
+  </div>
+  <input class="search" id="search" type="search" placeholder="Search subtopics…" aria-label="Search subtopics">
+  <button type="button" class="ghost" id="expandAll">Expand all</button>
+  <button type="button" class="mapbtn" id="mapTop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4l7 3 4-3 7 3v13l-7-3-4 3-7-3z"/><path d="M10 7v13M14 4v13"/></svg>Voronoi diagram</button>
+</div>
+
+<main id="list"></main>
+<p class="empty" id="empty" hidden>No subtopics match this filter.</p>
+
+<section class="endcta">
+  <h3>How far has each unit come?</h3>
+  <p>See the whole course as a Voronoi diagram. Each cell is a subtopic, shaded by how much of it you have ticked.</p>
+  <button type="button" class="mapbtn" id="mapEnd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4l7 3 4-3 7 3v13l-7-3-4 3-7-3z"/><path d="M10 7v13M14 4v13"/></svg>Voronoi diagram</button>
+  <p style="margin:18px 0 0"><button type="button" class="danger" id="reset">Reset all progress</button></p>
+</section>
+<footer>* Hours are estimated from the guide’s recommended SL teaching hours per topic (120 h in total), weighted by the share of points ticked. Content follows the IB Mathematics: applications and interpretation guide (first assessment 2021).</footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="dhead"><div><h2 id="mapTitle">Course coverage · Voronoi diagram</h2><p id="mapSub">Each cell is a subtopic. Thick lines separate the five topics. Click a cell to jump to it in the planner.</p></div><button type="button" class="x" id="closeMap" aria-label="Close">✕</button></div>
+    <div class="seg modebar" id="modes" role="group" aria-label="Colour by"><button type="button" data-m="prog" aria-pressed="true">Colour by progress</button><button type="button" data-m="topic" aria-pressed="false">Colour by topic</button></div>
+    <div class="mapgrid">
+      <div class="mapwrap"><svg id="map" viewBox="0 0 1000 640" role="img" aria-label="Voronoi diagram of AI SL subtopics coloured by progress"></svg><div class="tip" id="tip" hidden></div>
+        <div class="legend" id="legend"></div></div>
+      <aside class="side"><h3>Topics</h3><div id="sideTopics"></div></aside>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const TOPICS = [{n: 1, name: 'Number and algebra', h: 16}, {n: 2, name: 'Functions', h: 31}, {n: 3, name: 'Geometry and trigonometry', h: 18}, {n: 4, name: 'Statistics and probability', h: 36}, {n: 5, name: 'Calculus', h: 19}];
+const SUBS = [
+ ['1.1', 'Standard form', 120, 150, ['Operations with numbers in the form a × 10ᵏ, 1 ≤ a < 10, k ∈ ℤ', 'Writing answers in correct notation (not calculator form such as 5.2E30)']],
+ ['1.2', 'Arithmetic sequences and series', 210, 108, ['nth term uₙ = u₁ + (n − 1)d', 'Sum of the first n terms Sₙ', 'Sigma notation for arithmetic sums', 'Applications, e.g. simple interest over several years', 'Analysis and prediction when a model is not perfectly arithmetic']],
+ ['1.3', 'Geometric sequences and series', 302, 140, ['nth term uₙ = u₁rⁿ⁻¹', 'Sum of the first n terms Sₙ', 'Sigma notation for geometric sums', 'Applications: population growth, spread of disease, salary changes']],
+ ['1.4', 'Financial applications', 108, 252, ['Compound interest (yearly, half-yearly, quarterly, monthly)', 'Annual depreciation', 'Using the GDC financial package (TVM solver)', 'Real value of an investment with inflation']],
+ ['1.5', 'Exponents and logarithms', 200, 212, ['Laws of exponents with integer exponents', 'aˣ = b ⇔ logₐb = x; logₑx = ln x', 'Evaluating logarithms (base 10 and e) with technology']],
+ ['1.6', 'Approximation and errors', 292, 240, ['Decimal places and significant figures', 'Upper and lower bounds of rounded numbers', 'Percentage error', 'Estimation and checking that answers are reasonable']],
+ ['1.7', 'Amortization and annuities', 150, 332, ['Amortization (loan repayments) using technology', 'Annuities using technology', 'Interpreting payment, interest and balance tables']],
+ ['1.8', 'Equations with technology', 252, 318, ['Systems of linear equations in up to 3 unknowns', 'Polynomial equations: zeros and roots']],
+ ['2.1', 'Equations of straight lines', 392, 112, ['Forms y = mx + c, ax + by + d = 0, y − y₁ = m(x − x₁)', 'Gradient and intercepts', 'Parallel lines: m₁ = m₂', 'Perpendicular lines: m₁ × m₂ = −1']],
+ ['2.2', 'Functions and inverses', 482, 92, ['Concept of a function: domain, range and graph', 'Function notation f(x), v(t), C(n)', 'A function as a mathematical model', 'Inverse function: undoes f, reflection in y = x, notation f⁻¹(x)']],
+ ['2.3', 'Graphs of functions', 572, 122, ['The graph of y = f(x)', 'Sketching from given information or a context; transferring a graph from screen to paper', 'Graphing functions, including sums and differences, with technology']],
+ ['2.4', 'Key features of graphs', 402, 214, ['Maximum and minimum values, intercepts, symmetry, vertex, zeros, asymptotes', 'Points of intersection of two curves or lines using technology']],
+ ['2.5', 'Modelling with functions', 492, 198, ['Linear models f(x) = mx + c', 'Quadratic models: axis of symmetry, vertex, zeros, intercepts', 'Exponential growth and decay; horizontal asymptote', 'Direct and inverse variation f(x) = axⁿ; y-axis as asymptote when n < 0', 'Cubic models', 'Sinusoidal models f(x) = a sin(bx) + d, a cos(bx) + d']],
+ ['2.6', 'Modelling skills', 582, 226, ['Choose an appropriate model and parameters for a context', 'Determine a reasonable domain for a model', 'Find the parameters of a model', 'Comment on and justify the choice of model', 'Read, interpret and predict from a model']],
+ ['3.1', '3D distance, volume and surface area', 672, 118, ['Distance and midpoint in three dimensions', 'Volume and surface area: right pyramid, right cone, sphere, hemisphere, combinations', 'Angle between two intersecting lines, or between a line and a plane']],
+ ['3.2', 'Trigonometry in triangles', 772, 104, ['sin, cos and tan in right-angled triangles', 'Sine rule', 'Cosine rule', 'Area of a triangle ½ab sin C']],
+ ['3.3', 'Applications of trigonometry', 868, 152, ['Right and non-right angled trigonometry, including Pythagoras', 'Angles of elevation and depression', 'Bearings', 'Labelled diagrams from written statements']],
+ ['3.4', 'Arcs and sectors', 690, 230, ['Length of an arc', 'Area of a sector']],
+ ['3.5', 'Perpendicular bisectors', 790, 214, ['Equation of the perpendicular bisector of two points']],
+ ['3.6', 'Voronoi diagrams', 886, 272, ['Sites, vertices, edges and cells', 'Adding a site to an existing Voronoi diagram', 'Nearest neighbour interpolation', 'The “toxic waste dump” problem']],
+ ['4.1', 'Data and sampling', 100, 424, ['Population, sample, random sample', 'Discrete and continuous data', 'Reliability of data sources and bias in sampling', 'Interpretation of outliers', 'Sampling techniques: simple random, convenience, systematic, quota, stratified']],
+ ['4.2', 'Presenting data', 192, 400, ['Frequency distribution tables', 'Histograms', 'Cumulative frequency graphs: median, quartiles, percentiles, range, IQR', 'Box-and-whisker diagrams; outliers (1.5 × IQR)']],
+ ['4.3', 'Central tendency and dispersion', 282, 412, ['Mean, median and mode', 'Estimated mean from grouped data; modal class', 'IQR, standard deviation and variance (technology)', 'Effect of constant changes on the data', 'Quartiles of discrete data']],
+ ['4.4', 'Correlation and regression', 372, 392, ['Scatter diagrams; line of best fit through the mean point', 'Pearson’s r and its interpretation', 'Regression line of y on x', 'Predictions; meaning of a and b in y = ax + b']],
+ ['4.5', 'Probability concepts', 462, 402, ['Trial, outcome, equally likely outcomes, relative frequency, sample space, event', 'P(A) = n(A)/n(U); complementary events A′', 'Expected number of occurrences']],
+ ['4.6', 'Combined events', 150, 502, ['Venn diagrams, tree diagrams, sample space diagrams, tables of outcomes', 'P(A ∪ B) = P(A) + P(B) − P(A ∩ B)', 'Mutually exclusive events', 'Conditional probability P(A | B)', 'Independent events']],
+ ['4.7', 'Discrete random variables', 242, 492, ['Discrete random variables and their probability distributions', 'Expected value E(X)', 'Applications, e.g. fair games']],
+ ['4.8', 'Binomial distribution', 332, 502, ['Binomial probabilities with technology', 'Mean and variance of the binomial distribution']],
+ ['4.9', 'Normal distribution', 422, 482, ['Properties of the normal distribution and curve', 'Diagrammatic representation', 'Normal probability calculations', 'Inverse normal calculations']],
+ ['4.10', 'Spearman’s rank correlation', 512, 474, ['Spearman’s rank correlation coefficient rₛ', 'Appropriateness and limitations of r and rₛ; effect of outliers']],
+ ['4.11', 'Hypothesis testing', 282, 572, ['H₀ and H₁, significance levels, p-values', 'Expected and observed frequencies', 'χ² test for independence: contingency tables, degrees of freedom, critical value', 'χ² goodness of fit test', 't-test: one- and two-tailed, pooled two-sample']],
+ ['5.1', 'Limits and the derivative', 582, 352, ['Introduction to the concept of a limit', 'Derivative as gradient function and rate of change']],
+ ['5.2', 'Increasing and decreasing functions', 682, 332, ['Increasing and decreasing functions', 'Graphical meaning of f′(x) > 0, f′(x) = 0, f′(x) < 0']],
+ ['5.3', 'Differentiating axⁿ', 782, 342, ['Derivative of axⁿ, n ∈ ℤ', 'Derivative of sums of such terms']],
+ ['5.4', 'Tangents and normals', 882, 382, ['Equations of tangents and normals at a given point']],
+ ['5.5', 'Integration', 612, 452, ['Anti-differentiation of axⁿ + bxⁿ⁻¹ + … (n ≠ −1)', 'Boundary condition to find the constant term', 'Definite integrals using technology', 'Area between a curve y = f(x) and the x-axis, f(x) > 0']],
+ ['5.6', 'Stationary points', 712, 442, ['Values of x where f′(x) = 0', 'Local maximum and minimum points']],
+ ['5.7', 'Optimisation', 812, 462, ['Optimisation problems in context']],
+ ['5.8', 'Trapezoidal rule', 722, 546, ['Approximating areas using the trapezoidal rule']]
+].map(([id, name, x, y, items]) => ({id, name, x, y, items, topic: +id[0], key: 's' + id.replace('.', '-')}));
+const BY = Object.fromEntries(SUBS.map(s => [s.id, s]));
+const TOTAL = SUBS.reduce((a, s) => a + s.items.length, 0);
+const KEY = 'aisl-course-tracker-v1';
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}); };
+const clean = (r, n) => { r = r && typeof r === 'object' ? r : {}; const c = Array.isArray(r.c) ? r.c.slice(0, n).map(v => !!v) : []; while (c.length < n) c.push(false); return {c, plan: typeof r.plan === 'string' ? r.plan.slice(0, 10) : '', done: typeof r.done === 'string' ? r.done.slice(0, 10) : '', note: typeof r.note === 'string' ? r.note.slice(0, 2000) : '', t: +r.t || 0}; };
+const cleanMeta = m => { m = m && typeof m === 'object' ? m : {}; const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : ''); return {name: s(m.name, 60), start: s(m.start, 10), finish: s(m.finish, 10), t: +m.t || 0}; };
+/* ---------- state ---------- */
+let S = (() => { try { const raw = JSON.parse(localStorage.getItem(KEY)); if (raw) return raw; } catch (e) { /* storage unavailable */ } return null; })() || {meta: {}, subs: {}};
+S.meta = cleanMeta(S.meta); const subs = {}; SUBS.forEach(s => subs[s.id] = clean(S.subs && S.subs[s.id], s.items.length)); S.subs = subs;
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+const pct = id => { const r = S.subs[id]; return r.c.filter(Boolean).length / r.c.length; };
+const ticked = id => S.subs[id].c.filter(Boolean).length;
+const stateOf = id => { const p = pct(id); return p === 1 ? 'done' : p > 0 ? 'prog' : 'todo'; };
+const isLate = id => { const r = S.subs[id]; return !!r.plan && r.plan < today() && pct(id) < 1; };
+/* ---------- sync (account storage when available, device storage always) ---------- */
+let db = null, col = null, synced = false, lastSave = null;
+const pending = new Map(), inflight = new Set();
+function setStatus(kind, text) { const st = $('#status'); st.className = 'status ' + (kind || ''); $('#statusText').textContent = text; }
+function showSaved() { const t = new Date().toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'}); setStatus('ok', (db && synced ? 'Saved to your account' : 'Saved on this device') + ' · ' + t); }
+function touch(id) { // id: subtopic id or 'meta'
+  const rec = id === 'meta' ? S.meta : S.subs[id]; rec.t = Date.now();
+  const ok = saveLocal(); if (!db) { if (ok) showSaved(); else setStatus('busy', 'Could not save on this device (storage blocked)'); return; }
+  setStatus('busy', 'Saving…'); clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => push(id), 600));
+}
+const docId = id => (id === 'meta' ? 'meta' : BY[id].key);
+async function push(id) {
+  pending.delete(id); if (!db) return;
+  if (inflight.has(id)) { pending.set(id, setTimeout(() => push(id), 400)); return; }
+  inflight.add(id);
+  const rec = id === 'meta' ? S.meta : S.subs[id];
+  try { await db.collection(col).doc(docId(id)).set(JSON.parse(JSON.stringify(rec))); if (!pending.size && inflight.size === 1) showSaved(); }
+  catch (e) { const code = e && e.code; if (code === 'unavailable') { inflight.delete(id); setTimeout(() => push(id), 1500 + Math.random() * 1000); return; } db = null; setStatus('', 'Saved on this device (account sync unavailable)'); }
+  inflight.delete(id);
+}
+function applyRemote(snap) {
+  const changed = [], toPush = [];
+  const remote = {}; snap.docs.forEach(d => { if (d.exists) remote[d.id] = d.data(); });
+  const ids = ['meta', ...SUBS.map(s => s.id)];
+  ids.forEach(id => {
+    const r = remote[docId(id)]; const local = id === 'meta' ? S.meta : S.subs[id];
+    if (r && (+r.t || 0) > local.t) { if (id === 'meta') S.meta = cleanMeta(r); else S.subs[id] = clean(r, BY[id].items.length); changed.push(id); }
+    else if (!snap.metadata.fromCache && local.t > 0 && (!r || local.t > (+r.t || 0))) toPush.push(id);
+  });
+  if (changed.length) { saveLocal(); changed.forEach(id => (id === 'meta' ? fillMeta() : updateSub(id, true))); summary(); if (!$('#overlay').hidden) paintMap(); }
+  return toPush;
+}
+async function initSync() {
+  if (!(window.claude && typeof window.claude.use === 'function')) return;
+  setStatus('busy', 'Connecting to your account…');
+  const timer = setTimeout(() => { if (!synced) setStatus('', 'Saved on this device · account not reachable yet'); }, 10000);
+  try {
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d || !u) { clearTimeout(timer); setStatus('', 'Saved on this device'); return; }
+    const uid = await u.id(); if (!uid) { clearTimeout(timer); setStatus('', 'Saved on this device'); return; }
+    col = 'data/users/' + uid;
+    d.collection(col).onSnapshot(snap => {
+      const toPush = applyRemote(snap);
+      if (!snap.metadata.fromCache) { const first = !synced; synced = true; db = d; clearTimeout(timer); if (first) { toPush.forEach(id => push(id)); if (!toPush.length) setStatus('ok', 'Synced with your account'); } }
+    }, () => { clearTimeout(timer); db = null; setStatus('', 'Saved on this device (account sync unavailable)'); });
+  } catch (e) { clearTimeout(timer); setStatus('', 'Saved on this device'); }
+}
+/* ---------- planner UI ---------- */
+const chevSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function build() {
+  const list = $('#list');
+  TOPICS.forEach(t => {
+    const sec = document.createElement('section'); sec.className = 'topic T' + t.n; sec.id = 'topic' + t.n;
+    sec.innerHTML = `<div class="thead"><span class="num k${t.n}">${t.n}</span><h2>${t.name}</h2><div class="tp"><b id="tp${t.n}">0%</b><span id="tpn${t.n}"></span> · ${t.h} h</div></div>`;
+    SUBS.filter(s => s.topic === t.n).forEach(s => {
+      const el = document.createElement('article'); el.className = 'sub'; el.id = s.key; el.dataset.id = s.id;
+      el.innerHTML = `<div class="srow"><input type="checkbox" class="cb master" aria-label="Mark ${s.id} ${s.name} complete"><span class="sid">${s.id}</span>
+        <button type="button" class="sname" aria-expanded="false" aria-controls="${s.key}-b">${s.name}<small>${s.items.length} learning point${s.items.length > 1 ? 's' : ''}</small></button>
+        <div class="mini"><span class="cnt"></span><div class="bar"><i></i></div></div>
+        <input type="date" class="plan" aria-label="Planned date for ${s.id}" title="Planned date">
+        <button type="button" class="chev" aria-label="Show learning points for ${s.id}" aria-expanded="false" aria-controls="${s.key}-b">${chevSvg}</button></div>
+        <div class="body" id="${s.key}-b" hidden><ul class="items">${s.items.map((it, i) => `<li><input type="checkbox" class="cb it" id="${s.key}-${i}" data-i="${i}"><label for="${s.key}-${i}">${it}</label></li>`).join('')}</ul>
+        <textarea class="note" rows="2" maxlength="2000" placeholder="Notes: resources, homework, what to revise…" aria-label="Notes for ${s.id}"></textarea><div class="donedate" hidden></div></div>`;
+      sec.appendChild(el);
+      const r = () => S.subs[s.id];
+      $('.master', el).addEventListener('change', e => { const v = e.target.checked; r().c = r().c.map(() => v); onTick(s.id); });
+      $$('.it', el).forEach(cb => cb.addEventListener('change', () => { r().c[+cb.dataset.i] = cb.checked; onTick(s.id); }));
+      $('.plan', el).addEventListener('change', e => { r().plan = e.target.value; touch(s.id); updateSub(s.id); applyFilter(); });
+      const note = $('.note', el); let nt = 0; note.addEventListener('input', () => { r().note = note.value; clearTimeout(nt); nt = setTimeout(() => touch(s.id), 500); });
+      const toggle = () => setOpen(el, !el.classList.contains('open'));
+      $('.sname', el).addEventListener('click', toggle); $('.chev', el).addEventListener('click', toggle);
+    });
+    list.appendChild(sec);
+  });
+  $('#tbars').innerHTML = TOPICS.map(t => `<button type="button" class="tbar" data-t="${t.n}"><small>Topic ${t.n} · ${t.name}</small><b class="k${t.n}" id="tb${t.n}">0%</b><div class="bar b${t.n}"><i id="tbi${t.n}"></i></div></button>`).join('');
+  $$('.tbar').forEach(b => b.addEventListener('click', () => $('#topic' + b.dataset.t).scrollIntoView({behavior: 'smooth', block: 'start'})));
+}
+function setOpen(el, open) { el.classList.toggle('open', open); $('.body', el).hidden = !open; $$('[aria-expanded]', el).forEach(b => b.setAttribute('aria-expanded', open)); }
+function onTick(id) { const r = S.subs[id]; if (pct(id) === 1) { if (!r.done) r.done = today(); } else r.done = ''; touch(id); updateSub(id); summary(); applyFilter(); }
+function updateSub(id, external) {
+  const s = BY[id], r = S.subs[id], el = document.getElementById(s.key), n = ticked(id), p = n / r.c.length;
+  const m = $('.master', el); m.checked = p === 1; m.indeterminate = p > 0 && p < 1;
+  $$('.it', el).forEach((cb, i) => { cb.checked = r.c[i]; cb.closest('li').classList.toggle('on', r.c[i]); });
+  $('.cnt', el).textContent = `${n}/${r.c.length}`; $('.mini i', el).style.width = (p * 100) + '%';
+  const plan = $('.plan', el); if (document.activeElement !== plan || external) plan.value = r.plan; plan.classList.toggle('overdue', isLate(id)); plan.title = isLate(id) ? 'Planned date has passed' : 'Planned date';
+  const note = $('.note', el); if (document.activeElement !== note || external) note.value = r.note;
+  const dd = $('.donedate', el); dd.hidden = !r.done; dd.textContent = r.done ? '✓ Completed ' + fmtDate(r.done) : '';
+  el.classList.toggle('done', p === 1);
+}
+function summary() {
+  const all = SUBS.reduce((a, s) => a + ticked(s.id), 0), p = all / TOTAL;
+  $('#ovPct').textContent = Math.round(p * 100) + '%'; $('#ringFg').style.strokeDashoffset = (326.73 * (1 - p)).toFixed(1);
+  $('#stPts').textContent = `${all} / ${TOTAL}`; $('#stSubs').textContent = `${SUBS.filter(s => pct(s.id) === 1).length} / ${SUBS.length}`;
+  let hrs = 0;
+  TOPICS.forEach(t => { const zs = SUBS.filter(s => s.topic === t.n), tot = zs.reduce((a, s) => a + s.items.length, 0), got = zs.reduce((a, s) => a + ticked(s.id), 0), tp = got / tot; hrs += tp * t.h;
+    const v = Math.round(tp * 100) + '%'; $('#tp' + t.n).textContent = v; $('#tpn' + t.n).textContent = `${zs.filter(s => pct(s.id) === 1).length}/${zs.length} done`; $('#tb' + t.n).textContent = v; $('#tbi' + t.n).style.width = (tp * 100) + '%'; });
+  $('#stHrs').textContent = `${Math.round(hrs)} / 120 h`;
+  const {start, finish} = S.meta, now = today();
+  const dw = $('#stDaysWrap'), pace = $('#pace');
+  if (finish) { const days = Math.round((Date.parse(finish) - Date.parse(now)) / 864e5); dw.hidden = false; $('#stDays').textContent = Math.abs(days); $('#stDaysLbl').textContent = days >= 0 ? 'days to finish date' : 'days past finish date'; } else dw.hidden = true;
+  if (start && finish && finish > start) { const span = Date.parse(finish) - Date.parse(start), el = Math.min(1, Math.max(0, (Date.parse(now) - Date.parse(start)) / span)), exp = Math.round(el * 100), act = Math.round(p * 100), d = act - exp;
+    pace.hidden = false; pace.className = 'pace ' + (d >= 0 ? 'ahead' : 'behind'); pace.textContent = now < start ? 'The course has not started yet' : d >= 0 ? `On track · expected ${exp}% by today, done ${act}%` : `Behind plan by ${-d}% · expected ${exp}% by today, done ${act}%`; } else pace.hidden = true;
+}
+let filter = 'all', query = '';
+function applyFilter() {
+  let shown = 0;
+  SUBS.forEach(s => { const st = stateOf(s.id); let ok = filter === 'all' || (filter === 'late' ? isLate(s.id) : st === filter);
+    if (ok && query) { const q = query.toLowerCase(); ok = (s.id + ' ' + s.name + ' ' + s.items.join(' ')).toLowerCase().includes(q); }
+    document.getElementById(s.key).hidden = !ok; if (ok) shown++; });
+  TOPICS.forEach(t => { $('#topic' + t.n).hidden = !SUBS.some(s => s.topic === t.n && !document.getElementById(s.key).hidden); });
+  $('#empty').hidden = shown > 0;
+}
+function fillMeta() { const m = S.meta; [['#mName', 'name'], ['#mStart', 'start'], ['#mFinish', 'finish']].forEach(([sel, k]) => { const el = $(sel); if (document.activeElement !== el) el.value = m[k]; }); summary(); }
+/* ---------- Voronoi diagram ---------- */
+const MW = 1000, MH = 640;
+const BLOB = [[70, 120], [180, 55], [340, 66], [500, 44], [660, 68], [820, 56], [944, 128], [968, 262], [936, 384], [962, 502], [884, 592], [722, 614], [560, 588], [400, 614], [228, 606], [86, 562], [40, 432], [66, 302], [36, 200]];
+function clip(poly, a, b, c, tag) { const out = [], ins = p => a * p.x + b * p.y <= c + 1e-9; for (let k = 0; k < poly.length; k++) { const P = poly[k], Q = poly[(k + 1) % poly.length], iP = ins(P), iQ = ins(Q); const X = () => { const t = (c - a * P.x - b * P.y) / (a * (Q.x - P.x) + b * (Q.y - P.y)); return {x: P.x + t * (Q.x - P.x), y: P.y + t * (Q.y - P.y)}; }; if (iP && iQ) out.push({x: P.x, y: P.y, t: P.t}); else if (iP) { out.push({x: P.x, y: P.y, t: P.t}); out.push({...X(), t: tag}); } else if (iQ) out.push({...X(), t: P.t}); } return out; }
+const cells = SUBS.map((s, i) => { let poly = [{x: -10, y: -10, t: -1}, {x: MW + 10, y: -10, t: -1}, {x: MW + 10, y: MH + 10, t: -1}, {x: -10, y: MH + 10, t: -1}]; SUBS.forEach((o, j) => { if (j !== i) poly = clip(poly, o.x - s.x, o.y - s.y, (o.x * o.x + o.y * o.y - s.x * s.x - s.y * s.y) / 2, j); }); return poly; });
+function smooth(pts) { const n = pts.length; let d = `M${pts[0][0]},${pts[0][1]}`; for (let i = 0; i < n; i++) { const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n]; d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0]},${p2[1]}`; } return d + 'Z'; }
+let mapBuilt = false, mode = 'prog';
+function buildMap() {
+  const blob = smooth(BLOB);
+  let s = `<defs><clipPath id="blobClip"><path d="${blob}"/></clipPath><pattern id="hatch" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><rect width="9" height="9" class="hb"/><rect width="2.2" height="9" class="hl"/></pattern></defs><g clip-path="url(#blobClip)">`;
+  cells.forEach((poly, i) => { const z = SUBS[i]; s += `<path class="z" data-i="${i}" tabindex="0" role="button" aria-label="${z.id} ${z.name}" d="M${poly.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join('L')}Z"/>`; });
+  cells.forEach((poly, i) => poly.forEach((p, k) => { const j = p.t; if (j > i && SUBS[j].topic !== SUBS[i].topic) { const q = poly[(k + 1) % poly.length]; s += `<line class="tb" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`; } }));
+  s += `</g><path class="outline" d="${blob}"/>`;
+  SUBS.forEach(z => { s += `<g class="lab" data-id="${z.id}" transform="translate(${z.x},${z.y - 6})"><text class="zn" y="0">${z.id}</text><text class="zp" y="18"></text></g>`; });
+  $('#map').innerHTML = s;
+  const tip = $('#tip');
+  const showTip = (el, ev) => { const z = SUBS[+el.dataset.i], r = S.subs[z.id], box = $('.mapwrap').getBoundingClientRect();
+    tip.innerHTML = ''; const b = document.createElement('b'); b.textContent = `${z.id} · ${z.name}`; tip.appendChild(b);
+    [`Topic ${z.topic} · ${TOPICS[z.topic - 1].name}`, `${ticked(z.id)} of ${r.c.length} points · ${Math.round(pct(z.id) * 100)}%`, r.done ? 'Completed ' + fmtDate(r.done) : r.plan ? (isLate(z.id) ? 'Overdue · planned ' : 'Planned ') + fmtDate(r.plan) : 'No date planned'].forEach(t => { const sp = document.createElement('span'); sp.textContent = t; tip.appendChild(sp); });
+    let x, y; if (ev && ev.clientX) { x = ev.clientX - box.left; y = ev.clientY - box.top; } else { const bb = el.getBoundingClientRect(); x = bb.left + bb.width / 2 - box.left; y = bb.top + bb.height / 2 - box.top; }
+    tip.hidden = false; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(box.width - tw - 4, x - tw / 2)) + 'px'; tip.style.top = Math.max(4, y - tip.offsetHeight - 14) + 'px'; };
+  $$('.z').forEach(el => { el.addEventListener('pointermove', e => showTip(el, e)); el.addEventListener('pointerleave', () => tip.hidden = true); el.addEventListener('focus', () => showTip(el)); el.addEventListener('blur', () => tip.hidden = true);
+    const go = () => jumpTo(SUBS[+el.dataset.i].id); el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+  mapBuilt = true;
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const hex = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
+const lum = c => { const m = c.match(/\d+/g).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+function progColor(p) { const a = css('--pA'), b = css('--pB'), c = css('--pC'); return p <= 0.5 ? mix(a, b, p / 0.5) : mix(b, c, (p - 0.5) / 0.5); }
+function topicColor(t, p) { return mix(css('--p0'), css('--t' + t), 0.18 + 0.82 * p); }
+function paintMap() {
+  if (!mapBuilt) buildMap();
+  SUBS.forEach((z, i) => { const p = pct(z.id), el = $(`.z[data-i="${i}"]`), lab = $(`.lab[data-id="${z.id}"]`);
+    const fill = p === 0 ? 'url(#hatch)' : mode === 'prog' ? progColor(p) : topicColor(z.topic, p);
+    el.style.fill = fill;
+    const tc = p === 0 ? '' : (lum(fill) < 0.3 ? '#FFFFFF' : '#16181D'); $$('text', lab).forEach(t => { t.style.fill = tc; });
+    $('.zp', lab).textContent = p === 1 ? '✓ 100%' : Math.round(p * 100) + '%'; });
+  const lg = $('#legend');
+  if (mode === 'prog') lg.innerHTML = `<span><span class="sw" style="background:repeating-linear-gradient(45deg,${css('--p0')} 0 4px,${css('--p0l')} 4px 6px)"></span> 0%</span><span>1%</span><span class="grad" style="background:linear-gradient(90deg,${css('--pA')},${css('--pB')},${css('--pC')})"></span><span>100% covered</span>`;
+  else lg.innerHTML = `<div class="tkey">${TOPICS.map(t => `<span><span class="sw" style="background:linear-gradient(90deg,${topicColor(t.n, 0.05)},${topicColor(t.n, 1)})"></span> ${t.n}. ${t.name}</span>`).join('')}</div><span>Faint = just started · full colour = complete · hatched = not started</span>`;
+  $('#sideTopics').innerHTML = TOPICS.map(t => { const zs = SUBS.filter(s => s.topic === t.n), tot = zs.reduce((a, s) => a + s.items.length, 0), got = zs.reduce((a, s) => a + ticked(s.id), 0), tp = got / tot;
+    return `<div class="srow2"><div><b class="k${t.n}">${t.n}. ${t.name}</b><span>${Math.round(tp * 100)}%</span></div><div class="bar b${t.n}"><i style="width:${tp * 100}%"></i></div><div style="color:var(--muted);font-size:12px;margin-top:3px"><span>${zs.filter(s => pct(s.id) === 1).length}/${zs.length} subtopics complete</span><span>${got}/${tot} pts</span></div></div>`; }).join('') +
+    `<div class="srow2" style="margin-top:16px"><div><b>Whole course</b><span>${Math.round(SUBS.reduce((a, s) => a + ticked(s.id), 0) / TOTAL * 100)}%</span></div></div>`;
+  const nm = S.meta.name; $('#mapTitle').textContent = 'Course coverage · Voronoi diagram' + (nm ? ' · ' + nm : '');
+}
+let lastFocus = null;
+function openMap() { lastFocus = document.activeElement; $('#overlay').hidden = false; document.body.classList.add('modal'); paintMap(); $('#closeMap').focus(); }
+function closeMap() { $('#overlay').hidden = true; $('#tip').hidden = true; document.body.classList.remove('modal'); if (lastFocus) lastFocus.focus(); }
+function jumpTo(id) { closeMap(); filter = 'all'; query = ''; $('#search').value = ''; $$('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'all')); applyFilter(); const el = document.getElementById(BY[id].key); setOpen(el, true); el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+/* ---------- wiring ---------- */
+build(); SUBS.forEach(s => updateSub(s.id, true)); fillMeta(); summary(); applyFilter();
+[['#mName', 'name'], ['#mStart', 'start'], ['#mFinish', 'finish']].forEach(([sel, k]) => { const el = $(sel); let t = 0; el.addEventListener('input', () => { S.meta[k] = el.value; summary(); clearTimeout(t); t = setTimeout(() => touch('meta'), 500); }); el.addEventListener('change', () => { S.meta[k] = el.value; summary(); touch('meta'); }); });
+$$('#filters button').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; $$('#filters button').forEach(x => x.setAttribute('aria-pressed', x === b)); applyFilter(); }));
+$('#search').addEventListener('input', e => { query = e.target.value.trim(); applyFilter(); });
+$('#expandAll').addEventListener('click', e => { const open = e.target.textContent === 'Expand all'; $$('.sub').forEach(el => setOpen(el, open)); e.target.textContent = open ? 'Collapse all' : 'Expand all'; });
+$('#mapTop').addEventListener('click', openMap); $('#mapEnd').addEventListener('click', openMap); $('#closeMap').addEventListener('click', closeMap);
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeMap(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#overlay').hidden) closeMap(); if (e.key === 'Tab' && !$('#overlay').hidden) { const f = $$('#overlay button, #overlay [tabindex="0"]').filter(x => x.offsetParent !== null || x.closest('svg')); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } } });
+$$('#modes button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; $$('#modes button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintMap(); }));
+let armed = 0; const rb = $('#reset');
+rb.addEventListener('click', () => { if (!armed) { rb.textContent = 'Click again to erase all ticks, dates and notes'; armed = setTimeout(() => { armed = 0; rb.textContent = 'Reset all progress'; }, 4000); return; }
+  clearTimeout(armed); armed = 0; rb.textContent = 'Reset all progress';
+  SUBS.forEach(s => { S.subs[s.id] = clean({}, s.items.length); updateSub(s.id, true); touch(s.id); }); summary(); applyFilter(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!$('#overlay').hidden) paintMap(); });
+initSync();
+})();
+</script>
+</body>
+</html>
